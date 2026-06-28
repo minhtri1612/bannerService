@@ -2,18 +2,48 @@
 org: minhtri1612
 # "service" is the name of this project. This will also be added to your AWS resource names.
 service: bannerService
-
 provider:
   name: aws
-  runtime: nodejs20.x
-  # Uncomment to easily set up a custom domain. Read the docs for more details:
-  # https://www.serverless.com/framework/docs/providers/aws/guide/domains
-  # domain: api.example.com
+  runtime: nodejs22.x
+  region: ap-southeast-2
+  environment:
+    BUCKET_NAME: banner-image-ads-minhtri1612
+  iam:
+    role:
+      name: banner-service-role
+      statements:
+        - Effect: Allow
+          Action: s3:PutObject
+          Resource: arn:aws:s3:::banner-image-ads-minhtri1612/*
+
+resources:
+  Resources:
+    BannerImageBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: banner-image-ads-minhtri1612
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: false
+          BlockPublicPolicy: false
+          IgnorePublicAcls: false
+          RestrictPublicBuckets: false
+
+    BannerImageBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref BannerImageBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal: '*'
+              Action: s3:GetObject
+              Resource: arn:aws:s3:::banner-image-ads-minhtri1612/*
 
 functions:
-  hello:
-    handler: handler.hello
+  uploadBanner:
+    handler: handlers/uploadBanner.uploadBanner
     events:
       - httpApi:
-          path: /
-          method: get
+          path: /upload-banner
+          method: post
