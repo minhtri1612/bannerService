@@ -8,6 +8,7 @@ provider:
   region: ap-southeast-2
   environment:
     BUCKET_NAME: banner-image-ads-minhtri1612
+    BANNERS_TABLE: Banners
   iam:
     role:
       name: banner-service-role
@@ -15,6 +16,9 @@ provider:
         - Effect: Allow
           Action: s3:PutObject
           Resource: arn:aws:s3:::banner-image-ads-minhtri1612/*
+        - Effect: Allow
+          Action: dynamodb:PutItem
+          Resource: arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.BANNERS_TABLE}
 
 resources:
   Resources:
@@ -27,7 +31,18 @@ resources:
           BlockPublicPolicy: false
           IgnorePublicAcls: false
           RestrictPublicBuckets: false
-
+    BannersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Banners
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: fileName
+            AttributeType: S
+        KeySchema:
+          - AttributeName: fileName
+            KeyType: HASH
+    
     BannerImageBucketPolicy:
       Type: AWS::S3::BucketPolicy
       Properties:
@@ -47,3 +62,10 @@ functions:
       - httpApi:
           path: /upload-banner
           method: post
+  confirmUpload:
+    handler: handlers/confirmUpload.confirmUpload
+    events:
+      - s3:
+          bucket: banner-image-ads-minhtri1612
+          event: s3:ObjectCreated:*
+          existing: true
